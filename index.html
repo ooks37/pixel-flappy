@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>像素飞鸟 Flappy Bird</title>
+<style>
+html,body{margin:0;height:100%;background:#0f172a;display:flex;align-items:center;justify-content:center;font-family:system-ui,"PingFang SC",sans-serif;color:#fff}
+#wrap{text-align:center}
+canvas{background:#70c5ce;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);touch-action:none;max-width:96vw;max-height:80vh}
+h1{font-size:20px;margin:8px 0}
+p{font-size:13px;opacity:.75;margin:6px 0}
+</style>
+</head>
+<body>
+<div id="wrap">
+<h1>像素飞鸟</h1>
+<canvas id="c" width="360" height="560"></canvas>
+<p>点击屏幕 / 空格键 让小鸟起飞，穿过管道得分</p>
+</div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const W=cv.width,H=cv.height,GROUND=500;
+let bird,pipes,score,best=+localStorage.getItem('flappy_best')||0,state,frame;
+function reset(){bird={x:90,y:250,v:0,r:14};pipes=[];score=0;state='ready';frame=0}
+function flap(){if(state==='over'){reset();return}state='play';bird.v=-7.2}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();flap()});
+addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();flap()}});
+function addPipe(){const gap=150,top=60+Math.random()*(GROUND-gap-120);pipes.push({x:W,top,gap,passed:false})}
+function update(){
+ frame++;
+ if(state==='ready'){bird.y=250+Math.sin(frame/10)*6;return}
+ if(state==='play'){
+  bird.v+=0.42;bird.y+=bird.v;
+  if(frame%90===0)addPipe();
+  for(const p of pipes){p.x-=2.6;
+   if(!p.passed&&p.x+52<bird.x){p.passed=true;score++}
+   if(bird.x+bird.r>p.x&&bird.x-bird.r<p.x+52&&(bird.y-bird.r<p.top||bird.y+bird.r>p.top+p.gap))die()}
+  pipes=pipes.filter(p=>p.x>-60);
+  if(bird.y+bird.r>GROUND||bird.y-bird.r<0)die();
+ }
+}
+function die(){if(state!=='play')return;state='over';if(score>best){best=score;localStorage.setItem('flappy_best',best)}}
+function draw(){
+ ctx.fillStyle='#70c5ce';ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='rgba(255,255,255,.8)';for(let i=0;i<4;i++){const x=(i*110-frame*0.4)%(W+80);ctx.beginPath();ctx.arc((x+W+80)%(W+80)-40,80+i*25,22,0,7);ctx.arc((x+W+80)%(W+80)-15,75+i*25,26,0,7);ctx.fill()}
+ for(const p of pipes){ctx.fillStyle='#5cb85c';ctx.fillRect(p.x,0,52,p.top);ctx.fillRect(p.x,p.top+p.gap,52,GROUND-p.top-p.gap);
+  ctx.fillStyle='#3e8e41';ctx.fillRect(p.x-4,p.top-20,60,20);ctx.fillRect(p.x-4,p.top+p.gap,60,20)}
+ ctx.fillStyle='#ded895';ctx.fillRect(0,GROUND,W,H-GROUND);ctx.fillStyle='#8bc34a';ctx.fillRect(0,GROUND,W,12);
+ ctx.save();ctx.translate(bird.x,bird.y);ctx.rotate(Math.max(-0.5,Math.min(1.2,bird.v/10)));
+ ctx.fillStyle='#ffd54f';ctx.beginPath();ctx.arc(0,0,bird.r,0,7);ctx.fill();
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(5,-5,5,0,7);ctx.fill();ctx.fillStyle='#000';ctx.beginPath();ctx.arc(6,-5,2,0,7);ctx.fill();
+ ctx.fillStyle='#ff7043';ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(22,3);ctx.lineTo(12,6);ctx.fill();ctx.restore();
+ ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=4;ctx.textAlign='center';ctx.font='bold 40px system-ui';
+ ctx.strokeText(score,W/2,70);ctx.fillText(score,W/2,70);
+ ctx.font='bold 22px system-ui';
+ if(state==='ready'){ctx.strokeText('点击开始',W/2,200);ctx.fillText('点击开始',W/2,200)}
+ if(state==='over'){ctx.strokeText('游戏结束',W/2,200);ctx.fillText('游戏结束',W/2,200);ctx.font='18px system-ui';ctx.strokeText('得分 '+score+'  最高 '+best,W/2,235);ctx.fillText('得分 '+score+'  最高 '+best,W/2,235);ctx.strokeText('点击重新开始',W/2,268);ctx.fillText('点击重新开始',W/2,268)}
+}
+function loop(){update();draw();requestAnimationFrame(loop)}
+reset();loop();
+</script>
+</body>
+</html>
